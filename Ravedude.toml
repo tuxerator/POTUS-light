@@ -1,0 +1,5 @@
+[general]
+open-console = true
+serial-port = "/dev/ttyACM0"
+serial-baudrate = 57600
+board = "mega2560"

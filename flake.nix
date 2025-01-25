@@ -3,21 +3,24 @@
     fenix.url = "github:nix-community/fenix";
     ravedude.url = "github:tuxerator/avr-hal?dir=ravedude";
     nixpkgs.url = "nixpkgs/nixos-unstable";
+
+    rust-overlay.url = "github:oxalica/rust-overlay";
   };
-  outputs = { self, nixpkgs, ravedude, fenix }:
+  outputs = { self, nixpkgs, rust-overlay, ravedude, fenix }:
     let
       system = "x86_64-linux";
-      pkgs = import nixpkgs { inherit system; };
+      pkgs = import nixpkgs {
+        inherit system;
+
+        overlays = [ (import rust-overlay) ];
+      };
     in {
       devShells.${system}.default = pkgs.mkShell {
         buildInputs = [
           pkgs.pkgsCross.avr.buildPackages.gcc
           pkgs.avrdude
           ravedude.packages.${system}.default
-          (fenix.packages.${system}.fromToolchainFile {
-            file = ./rust-toolchain.toml;
-            sha256 = "sha256-lMLAupxng4Fd9F1oDw8gx+qA0RuF7ou7xhNU8wgs0PU=";
-          })
+          (pkgs.rust-bin.fromRustupToolchainFile ./rust-toolchain.toml)
         ];
       };
     };
