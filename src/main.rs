@@ -2,7 +2,8 @@
 #![no_main]
 
 use arduino_hal::{prelude::_unwrap_infallible_UnwrapInfallible, spi, Spi};
-use effects::{rainbow::Rainbow, running_light::RunningLight, Effect, Engine};
+use color::Hsv;
+use effects::{milk_pump::{self, MilkPump}, rainbow::Rainbow, running_light::RunningLight, Effect, Engine};
 use panic_halt as _;
 
 use ws2812_spi as ws2812;
@@ -13,6 +14,7 @@ use smart_leds::{SmartLedsWrite, RGB8};
 
 mod effects;
 mod utils;
+mod color;
 
 #[arduino_hal::entry]
 fn main() -> ! {
@@ -31,16 +33,17 @@ fn main() -> ! {
         spi::Settings::default()
     );
 
-    const NUM_LEDS: usize = 93;
+    const NUM_LEDS: usize = 60;
     
     let ws = Ws2812::new(spi);
-    let mut effect_engine: Engine< Ws2812<Spi>,NUM_LEDS> = effects::Engine::new(ws, effects::Settings { speed: 1});
+    let mut effect_engine: Engine< Ws2812<Spi>, RGB8, NUM_LEDS> = effects::Engine::new(ws, effects::Settings { speed: 1});
 
     let mut running_light = RunningLight::new();
     let mut rainbow = Rainbow::new();
-        effect_engine.apply_effect(&mut rainbow);
+    let mut milk_pump = MilkPump::new(Hsv::new(0.2, 0.2, 1.0), 7, 2);
+    effect_engine.set_color(RGB8::new(26, 20, 20));
     loop {
-        effect_engine.apply_effect(&mut running_light);
+        // effect_engine.apply_effect(&mut running_light);
         effect_engine.show();
     }
 

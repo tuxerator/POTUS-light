@@ -5,40 +5,44 @@ use smart_leds::{SmartLedsWrite, RGB8};
 
 pub mod running_light;
 pub mod rainbow;
+pub mod milk_pump;
 
-pub struct Engine< T, const NUM_LEDS: usize>
+pub struct Engine< T, C, const NUM_LEDS: usize>
     where 
         T: SmartLedsWrite,
         T::Color: Copy + Default,
         T::Error: Debug,
+        C: Into<T::Color> + Copy + Default,
     {
     led_driver: T,
-    data: [<T as SmartLedsWrite>::Color; NUM_LEDS],
+    data: [C; NUM_LEDS],
     settings: Settings,
 }
 
-impl<T, const NUM_LEDS: usize> Engine<T, NUM_LEDS> 
+impl<T, C, const NUM_LEDS: usize> Engine<T, C, NUM_LEDS> 
 where
     T: SmartLedsWrite,
     T::Color: Copy + Default,
     T::Error: Debug,
+    C: Into<T::Color> + Copy + Default,
 {
     pub fn new(led_driver: T, settings: Settings) -> Self {
-        Engine { led_driver, data: [T::Color::default(); NUM_LEDS],  settings }
+        Engine { led_driver, data: [C::default(); NUM_LEDS],  settings }
     }
 
     pub fn show(&mut self) {
-        self.led_driver.write(self.data.iter().cloned()).unwrap();
+        let rgb = self.data.clone().map(|v| v.into());
+        self.led_driver.write(rgb.into_iter()).unwrap();
         delay_ms(1000 / (10 * self.settings.speed));
     }
 
-    pub fn set_color(&mut self, color: T::Color, leds: Range<usize>) {
-        for led in leds {
+    pub fn set_color(&mut self, color: C) {
+        for led in 0..NUM_LEDS {
             self.data[led] = color;
         }
     }
 
-    pub fn apply_effect(&mut self, effect: &mut impl Effect<T::Color, NUM_LEDS>) {
+    pub fn apply_effect(&mut self, effect: &mut impl Effect<C, NUM_LEDS>) {
         effect.next(&mut self.data);
     }
 }
